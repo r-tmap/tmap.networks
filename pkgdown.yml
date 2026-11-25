@@ -1,9 +1,9 @@
 pandoc: 3.8.3
-pkgdown: 2.2.0
+pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   intro: intro.html
-last_built: 2026-06-15T09:36Z
+last_built: 2026-11-25T09:09Z
 urls:
   reference: https://r-tmap.github.io/tmap.networks/reference
   article: https://r-tmap.github.io/tmap.networks/articles
