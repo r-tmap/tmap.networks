@@ -8,28 +8,23 @@
 #' @keywords internal
 #' @export
 tmapGetShapeMeta1.sfnetwork = function(shp, layer, o) {
-	# get variable names
-	# (only relevant for stars:) get dimension names and values (that can serve as variables)
-	
-	# for sfnetwork: working, but with (unnesseary?) processing 
-	# are there direct methods to retrieve node and edge variable names?
-	
-	nodes = igraph::vertex_attr(shp)
-	edges = igraph::edge_attr(shp)
-	
-	vars_nodes = setdiff(names(nodes), attr(nodes, "sf_column"))
-	vars_edges = setdiff(names(edges), attr(edges, "sf_column"))
-	
-	
-	vars = unique(c(vars_nodes, vars_edges))
-	
-	dims = character(0)
-	dims_vals = list()
-	
-	
-	list(vars = vars,
-		 dims = dims, 
-		 dims_vals = dims_vals)
+	vars = unique(names(sfnetwork_attributes(shp)))
+	list(vars = vars, dims = character(0), dims_vals = list())
+}
+
+# Remove the active geometry by name: it need not be the last attribute,
+# and implicit edges do not have a geometry column.
+sfnetwork_attributes = function(shp) {
+	without_geometry = function(x) {
+		geom = attr(x, "sf_column")
+		if (!is.null(geom)) x[[geom]] = NULL
+		x
+	}
+	attrs = c(without_geometry(igraph::vertex_attr(shp)),
+	          without_geometry(igraph::edge_attr(shp)))
+	# Keep a named list even for a network with only geometry.
+	if (!length(attrs)) names(attrs) = character(0)
+	attrs
 }
 
 
@@ -60,29 +55,9 @@ tmapSubsetShp.sfnetwork = function(shp, vars) {
 #' @return list used by tmap internally
 #' @export
 tmapGetShapeMeta2.sfnetwork = function(shp, smeta, o) {
-
-	# get the levels of factor variables (in advance needed for faceting) and store them in smeta$vars_lev (smeta stands for 'shape meta')
-	
-	# sfnetwork: are there direct methods to retrieve factor levels?
-
-	nodes = igraph::vertex_attr(shp)
-	edges = igraph::edge_attr(shp)
-	
-	vars_nodes = setdiff(names(nodes), attr(nodes, "sf_column"))
-	vars_edges = setdiff(names(edges), attr(edges, "sf_column"))
-	
-	vars = c(vars_nodes, vars_edges)
-
-	smeta$vars_levs = c(lapply(seq_along(vars_nodes), function(i) {
-		get_fact_levels_na(nodes[[i]], o)
-	}),
-		lapply(seq_along(vars_edges), function(i) {
-			get_fact_levels_na(edges[[i]], o)
-	}))
-	names(smeta$vars_levs) = vars
+	smeta$vars_levs = lapply(sfnetwork_attributes(shp), get_fact_levels_na, o = o)
 	smeta
 }
-
 
 
 #' Implementation of tmapShape for sfnetwork
